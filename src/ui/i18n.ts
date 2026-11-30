@@ -30,7 +30,6 @@ const messages = {
     upload: 'إضافة صورة من جهازك', badImage: 'هذا المتصفح لا يستطيع فتح الملف، جرّب JPG أو PNG', night: 'وضع الليل',
     interact: 'فتح / إغلاق الباب', paintAction: 'تلوين القطعة',
     gamepad: 'يد التحكم', gamepadHelp: 'العصا: حركة ونظر · A قفز · RT وضع · LT إزالة · LB/RB تبديل · B باب · X تلوين · Y المكتبة · Back تحديد · Start القائمة. اضغط أي زر ليتعرف عليها المتصفح.',
-    lockFailed: 'تعذر قفل المؤشر، انقر مرة أخرى.',
     noWebgl: 'تعذر تشغيل الرسوميات ثلاثية الأبعاد (WebGL) في هذا المتصفح.',
   },
   en: {
@@ -64,7 +63,6 @@ const messages = {
     upload: 'Add a picture from your device', badImage: 'This browser cannot open the file, try JPG or PNG', night: 'Night mode',
     interact: 'Open / close door', paintAction: 'Paint block',
     gamepad: 'Gamepad', gamepadHelp: 'Sticks: move and look · A jump · RT place · LT remove · LB/RB switch · B door · X paint · Y library · Back select · Start menu. Press any button so the browser detects it.',
-    lockFailed: 'Could not lock the pointer, click again.',
     noWebgl: '3D graphics (WebGL) could not start in this browser.',
   },
 } as const;

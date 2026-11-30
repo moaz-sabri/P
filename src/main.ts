@@ -83,8 +83,18 @@ function show(next: Screen): void {
 
 function play(): void {
   if (!usesPointerLock()) return show('playing');
-  // Some browsers return a promise, others report failure only through an event.
-  Promise.resolve(canvas.requestPointerLock()).catch(() => menu.showError('lockFailed'));
+  lockPointer();
+}
+
+/** Some browsers return a promise, others report failure only through an event. */
+function lockPointer(): void {
+  if (!canvas.requestPointerLock) return playUnlocked();
+  Promise.resolve(canvas.requestPointerLock()).catch(playUnlocked);
+}
+
+/** TV browsers and gamepad cursors cannot lock the pointer: play anyway, dragging to look. */
+function playUnlocked(): void {
+  if (screen !== 'playing') show('playing');
 }
 
 document.addEventListener('pointerlockchange', () => {
@@ -92,7 +102,7 @@ document.addEventListener('pointerlockchange', () => {
   // Esc releases the lock; panels that release it on purpose set the screen first.
   else if (screen === 'playing') show('menu');
 });
-document.addEventListener('pointerlockerror', () => menu.showError('lockFailed'));
+document.addEventListener('pointerlockerror', playUnlocked);
 
 async function boot(): Promise<void> {
   const view = createView(canvas, PLATFORM.size);
@@ -290,7 +300,12 @@ async function boot(): Promise<void> {
   };
 
   window.addEventListener('mousedown', (e) => {
-    if (screen !== 'playing' || !document.pointerLockElement) return;
+    if (screen !== 'playing') return;
+    if (!document.pointerLockElement) {
+      // A desktop browser may refuse just after Esc; the next click on the scene retries.
+      if (e.target === canvas && usesPointerLock()) lockPointer();
+      return;
+    }
     e.preventDefault();
     const action = (['primary', 'pick', 'secondary'] as const)[e.button];
     if (action) act(action);
