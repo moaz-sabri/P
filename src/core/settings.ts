@@ -1,0 +1,44 @@
+export const BUTTON_GROUPS = ['joystick', 'jump', 'run', 'build', 'rotate', 'interact', 'edit', 'history'] as const;
+export type ButtonGroup = (typeof BUTTON_GROUPS)[number];
+
+export interface Settings {
+  lang: 'ar' | 'en';
+  /** On-screen buttons: follow the device, or force them. */
+  touch: 'auto' | 'on' | 'off';
+  buttons: Record<ButtonGroup, boolean>;
+  lookSpeed: number;
+  /** 'auto' lowers quality on touch devices. */
+  quality: 'auto' | 'high' | 'low';
+  showStats: boolean;
+  night: boolean;
+}
+
+const STORE = 'joudcraft.settings';
+
+const defaults = (): Settings => ({
+  lang: 'ar',
+  touch: 'auto',
+  buttons: Object.fromEntries(BUTTON_GROUPS.map((g) => [g, true])) as Record<ButtonGroup, boolean>,
+  lookSpeed: 1,
+  quality: 'auto',
+  showStats: false,
+  night: false,
+});
+
+export function loadSettings(): Settings {
+  const base = defaults();
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORE) ?? '{}') as Partial<Settings>;
+    return { ...base, ...saved, buttons: { ...base.buttons, ...saved.buttons } };
+  } catch {
+    return base; // Storage may be unavailable or corrupted; defaults still work.
+  }
+}
+
+export function saveSettings(settings: Settings): void {
+  try {
+    localStorage.setItem(STORE, JSON.stringify(settings));
+  } catch (error) {
+    console.warn('Settings were not saved', error);
+  }
+}

@@ -1,0 +1,21 @@
+services:
+  app:
+    build:
+      context: .
+      target: dev
+    ports:
+      - "${APP_PORT:-3000}:3000"
+    volumes:
+      - ./src:/app/src
+      - ./index.html:/app/index.html
+      - ./public:/app/public
+      - ./vite.config.ts:/app/vite.config.ts
+
+  # Production build with offline support: docker compose --profile prod up --build prod
+  prod:
+    profiles: [prod]
+    build:
+      context: .
+      target: prod
+    ports:
+      - "${PROD_PORT:-8080}:3000"

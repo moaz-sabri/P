@@ -1,0 +1,6 @@
+node_modules
+dist
+perf-worlds
+.git
+.env
+npm-debug.log
