@@ -99,3 +99,6 @@ html { touch-action: pan-x pan-y; -webkit-text-size-adjust: 100%; text-size-adju
 #library nav { flex-wrap: wrap; }
 .actions { width: 156px; }
 @media (max-height: 480px) { .actions { width: 270px; } }
+.pad-focus { outline: 3px solid #1f8bff !important; outline-offset: 2px; }
+.pad #crosshair { width: 8px; height: 8px; margin: -4px; }
+.pad-focus { outline: 3px solid #1f8bff !important; outline-offset: 2px; }

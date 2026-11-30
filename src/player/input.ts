@@ -8,6 +8,9 @@ export class Input {
   /** Analog stick from touch controls: x to the right, y forward, length <= 1. */
   stick = { x: 0, y: 0 };
   touchRun = false;
+  /** Left stick of a gamepad, same axes as the touch stick. */
+  pad = { x: 0, y: 0 };
+  padRun = false;
 
   constructor(private readonly isActive: () => boolean) {
     window.addEventListener('keydown', (e) => {
@@ -37,6 +40,7 @@ export class Input {
 
   reset(): void {
     this.stick = { x: 0, y: 0 };
+    this.pad = { x: 0, y: 0 };
     this.keys.clear();
     this.jumpQueued = false;
   }
@@ -47,8 +51,8 @@ export class Input {
 
   /** Movement wish rotated into world space by the current yaw. */
   intent(): { x: number; z: number; run: boolean; jump: boolean } {
-    const forward = this.axis('KeyW', 'KeyS') + this.stick.y;
-    const right = this.axis('KeyD', 'KeyA') + this.stick.x;
+    const forward = this.axis('KeyW', 'KeyS') + this.stick.y + this.pad.y;
+    const right = this.axis('KeyD', 'KeyA') + this.stick.x + this.pad.x;
     // Keys give full speed; a partly pushed stick walks slower.
     const length = Math.max(1, Math.hypot(forward, right));
     const sin = Math.sin(this.yaw);
@@ -58,7 +62,7 @@ export class Input {
     return {
       x: (right * cos - forward * sin) / length,
       z: (-right * sin - forward * cos) / length,
-      run: this.touchRun || this.keys.has('ShiftLeft') || this.keys.has('ShiftRight'),
+      run: this.touchRun || this.padRun || this.keys.has('ShiftLeft') || this.keys.has('ShiftRight'),
       jump,
     };
   }

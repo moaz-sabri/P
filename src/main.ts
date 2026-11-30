@@ -13,6 +13,8 @@ import { drawArt } from './render/art';
 import { createLamps } from './render/lamps';
 import { createMuralView } from './render/muralView';
 import { readImage } from './ui/readImage';
+import { createGamepad } from './player/gamepad';
+import { createPadFocus } from './ui/padFocus';
 import { createView } from './render/scene';
 import { renderThumbnails } from './render/thumbnails';
 import { createWorldView } from './render/worldView';
@@ -50,8 +52,11 @@ let screen: Screen = 'menu';
 let settingsFrom: Screen = 'menu';
 
 /** A mouse locks the pointer; touch screens and forced buttons use dragging. */
-const usesPointerLock = () => !coarse.matches && settings.touch !== 'on';
-const showsButtons = () => settings.touch === 'on' || (settings.touch === 'auto' && coarse.matches);
+const usesPointerLock = () => !padActive && !coarse.matches && settings.touch !== 'on';
+const showsButtons = () => settings.touch === 'on'
+  || (settings.touch === 'auto' && coarse.matches && !padActive);
+/** True while a gamepad is the last thing used; it cannot lock the pointer. */
+let padActive = false;
 
 const input = new Input(() => isPlaying());
 let onPlay = () => {};
@@ -216,6 +221,14 @@ async function boot(): Promise<void> {
 
   const touch = createTouchControls(element('#controls'), canvas, input, act, isPlaying);
 
+  const updateInputMode = () => document.body.classList.toggle('touch', showsButtons());
+  const setPadActive = (active: boolean) => {
+    if (padActive === active) return;
+    padActive = active;
+    document.body.classList.toggle('pad', active);
+    updateInputMode();
+  };
+
   const applySettings = () => {
     menu.setLang(settings.lang);
     element('#rotate p').textContent = t(settings.lang, 'rotateDevice');
@@ -223,7 +236,7 @@ async function boot(): Promise<void> {
     library.setLang(settings.lang);
     touch.setLookSpeed(settings.lookSpeed);
     input.sensitivity = 0.0022 * settings.lookSpeed;
-    document.body.classList.toggle('touch', showsButtons());
+    updateInputMode();
     view.setLowQuality(settings.quality === 'low' || (settings.quality === 'auto' && coarse.matches));
     stats.hidden = !settings.showStats;
     view.setNight(settings.night);
@@ -235,7 +248,41 @@ async function boot(): Promise<void> {
   applySettings();
   coarse.addEventListener('change', applySettings);
 
+  const focus = createPadFocus(() => element(`#${screen}`));
+  const gamepad = createGamepad({
+    isPlaying,
+    hasSelection: () => editor.hasSelection(),
+    move: (x, y) => (input.pad = { x, y }),
+    look: (x, y, dt) => {
+      // About 160 degrees per second at full tilt, scaled by the look speed.
+      const pixels = (2.8 * dt) / 0.0022;
+      input.look(x * pixels, y * pixels * 0.75);
+    },
+    jump: () => input.jump(),
+    toggleRun: () => (input.padRun = !input.padRun),
+    slot: (step) => bar.scroll(step),
+    act,
+    focus: (direction) => focus.move(direction),
+    confirm: () => focus.confirm(),
+    back: () => {
+      if (portrait.matches) return;
+      if (screen === 'menu' || screen === 'library') onPlay();
+      else if (screen === 'settings' && settingsFrom === 'playing') play();
+      else show('menu');
+    },
+    used: () => setPadActive(true),
+  });
+  // Real mouse or touch input hands control back.
+  for (const type of ['mousemove', 'pointerdown']) {
+    window.addEventListener(type, (e) => {
+      if (!e.isTrusted) return;
+      focus.clear();
+      setPadActive(false);
+    });
+  }
+
   onScreen = (next) => {
+    focus.clear();
     library.setOpen(next === 'library');
     panel.setOpen(next === 'settings');
     worlds.setOpen(next === 'worlds');
@@ -308,6 +355,7 @@ async function boot(): Promise<void> {
       if (isPlaying()) stepBody(body, input.intent(), PHYSICS.step, world.bounds, world.solidsIn);
     },
     (alpha, frame) => {
+      gamepad.update(frame);
       const playing = isPlaying();
       const lerp = (a: number, b: number) => (playing ? a + (b - a) * alpha : b);
       const feet = lerp(previous.y, body.y);

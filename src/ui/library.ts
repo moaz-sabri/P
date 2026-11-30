@@ -21,7 +21,7 @@ export function createLibrary(
   let category: Category | 'all' = 'all';
   let query = '';
   let failed = false;
-  const file = Object.assign(document.createElement('input'), { type: 'file', accept: 'image/png,image/jpeg,image/webp' });
+  const file = Object.assign(document.createElement('input'), { type: 'file', accept: 'image/*' });
 
   const list = () => {
     const found = BLOCKS.filter((b) => (category === 'all' || b.category === category)

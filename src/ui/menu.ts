@@ -32,7 +32,7 @@ export function createMenu(root: HTMLElement, onPlay: () => void, onSettings: ()
           ...(installable ? [['install', 'install'] as const] : []),
           ...(updatable ? [['update', 'update'] as const] : [])] as const).map(([action, label]) =>
           `<button data-action="${action}">${t(lang, label)}</button>`).join('')}</div>
-        ${about ? `<p class="about">${t(lang, 'aboutText')} ${t(lang, 'installHelp')} <bdi>v${__APP_VERSION__}</bdi></p>` : ''}
+        ${about ? `<p class="about">${t(lang, 'aboutText')} ${t(lang, 'installHelp')}<br><b>${t(lang, 'gamepad')}:</b> ${t(lang, 'gamepadHelp')} <bdi>v${__APP_VERSION__}</bdi></p>` : ''}
         <p class="status">${status}</p>
         <dl>${controls.map(([key, label]) =>
           `<div><dt><kbd>${'text' in Object(key) ? (key as { text: string }).text : t(lang, key as Key)}</kbd></dt><dd>${t(lang, label)}</dd></div>`).join('')}</dl>
