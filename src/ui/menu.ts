@@ -1,3 +1,4 @@
+import { icon, LOGO } from './icons';
 import { t, type Key, type Lang } from './i18n';
 
 export type MenuAction = 'new' | 'worlds' | 'import' | 'install' | 'update';
@@ -23,15 +24,15 @@ export function createMenu(root: HTMLElement, onPlay: () => void, onSettings: ()
 
   const draw = () => {
     root.innerHTML = `
-      <div class="card">
-        <h1>${t(lang, 'title')}</h1>
+      <div class="card main-menu">
+        <h1>${LOGO}<bdi>${t(lang, 'title')}</bdi></h1>
         <p class="sub"></p>
-        <button class="primary" data-action="play">${t(lang, started ? 'resume' : world === null ? 'start' : 'continue')}</button>
+        <button class="primary" data-action="play">${icon('play')}${t(lang, started ? 'resume' : world === null ? 'start' : 'continue')}</button>
         <div class="menu-grid">${([['new', 'newWorld'], ['worlds', 'myWorlds'], ['import', 'importWorld'],
           ['settings', 'settings'], ['about', 'about'],
           ...(installable ? [['install', 'install'] as const] : []),
           ...(updatable ? [['update', 'update'] as const] : [])] as const).map(([action, label]) =>
-          `<button data-action="${action}">${t(lang, label)}</button>`).join('')}</div>
+          `<button data-action="${action}">${icon(action)}<span>${t(lang, label)}</span></button>`).join('')}</div>
         ${about ? `<p class="about">${t(lang, 'aboutText')} ${t(lang, 'installHelp')}<br><b>${t(lang, 'gamepad')}:</b> ${t(lang, 'gamepadHelp')} <bdi>v${__APP_VERSION__}</bdi></p>` : ''}
         <p class="status">${status}</p>
         <dl>${controls.map(([key, label]) =>

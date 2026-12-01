@@ -1,6 +1,7 @@
 import { BUILTIN_IMAGES, PALETTE } from '../blocks/palette';
 import { BLOCKS, CATEGORIES, getBlock, type Category } from '../blocks/registry';
 import type { Brush } from '../building/editor';
+import { icon } from './icons';
 import { blockName, t, type Lang } from './i18n';
 
 export function createLibrary(
@@ -36,7 +37,7 @@ export function createLibrary(
 
   const draw = () => {
     root.innerHTML = `
-      <header><h2>${t(lang, 'library')}</h2><button data-close>${t(lang, 'close')}</button></header>
+      <header><h2>${t(lang, 'library')}</h2><button data-close title="${t(lang, 'close')}" aria-label="${t(lang, 'close')}">${icon('close')}</button></header>
       <input type="search" placeholder="${t(lang, 'search')}" aria-label="${t(lang, 'search')}">
       <section>
         <b>${t(lang, 'color')}</b>

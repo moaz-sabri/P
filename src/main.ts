@@ -71,7 +71,10 @@ const welcome = createWelcome(element('#welcome'), () => {
   welcome.hide();
 });
 welcome.setLang(settings.lang);
-const pwa = setupPwa(() => menu.setPwa(pwa?.canInstall() ?? false, pwa?.canUpdate() ?? false));
+// Before anything was played there is nothing unsaved, so a new version can load by itself.
+let hasPlayed = false;
+const pwa = setupPwa(() => menu.setPwa(pwa?.canInstall() ?? false, pwa?.canUpdate() ?? false),
+  () => !hasPlayed && (screen === 'welcome' || screen === 'menu'));
 
 const isPlaying = () => screen === 'playing' && !portrait.matches;
 portrait.addEventListener('change', () => input.reset());
@@ -81,6 +84,7 @@ let onScreen = (_next: Screen) => {};
 function show(next: Screen): void {
   if (next === 'settings') settingsFrom = screen;
   screen = next;
+  hasPlayed ||= next === 'playing';
   input.reset();
   menu.setVisible(next === 'menu');
   hud.hidden = next !== 'playing';
@@ -259,7 +263,7 @@ async function boot(): Promise<void> {
     element('#rotate p').textContent = t(settings.lang, 'rotateDevice');
     bar.setLang(settings.lang);
     library.setLang(settings.lang);
-    touch.setLookSpeed(settings.lookSpeed);
+    touch.setLookSpeed(settings.touchSpeed);
     input.sensitivity = 0.0022 * settings.lookSpeed;
     updateInputMode();
     view.setLowQuality(settings.quality === 'low' || (settings.quality === 'auto' && coarse.matches));
@@ -280,7 +284,7 @@ async function boot(): Promise<void> {
     move: (x, y) => (input.pad = { x, y }),
     look: (x, y, dt) => {
       // About 160 degrees per second at full tilt, scaled by the look speed.
-      const pixels = (2.8 * dt) / 0.0022;
+      const pixels = (2.8 * dt * settings.padSpeed) / input.sensitivity;
       input.look(x * pixels, y * pixels * 0.75);
     },
     jump: () => input.jump(),

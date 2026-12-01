@@ -1,4 +1,12 @@
 /** Device-independent input; touch controls will feed the same object later. */
+/**
+ * Touch drag gain: slow drags stay precise, quick swipes turn further.
+ * `speed` is in CSS pixels per millisecond.
+ */
+export function dragGain(speed: number): number {
+  return 0.7 + Math.min(1.3, Math.max(0, speed - 0.15) * 1.1);
+}
+
 export class Input {
   private keys = new Set<string>();
   private jumpQueued = false;

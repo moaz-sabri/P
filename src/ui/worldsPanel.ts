@@ -73,6 +73,7 @@ export function createWorldsPanel(root: HTMLElement, session: () => WorldSession
       const row = el('li');
       const actions = el('div', '', 'row');
       const isCurrent = world.id === store!.current?.id;
+      row.className = isCurrent ? 'current' : '';
       const when = new Date(world.updatedAt).toLocaleString(lang(), { dateStyle: 'medium', timeStyle: 'short' });
       row.append(el('strong', world.name),
         el('small', `${when}${isCurrent ? ` · ${t(lang(), 'current')}` : ''}`));

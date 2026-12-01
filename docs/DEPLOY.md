@@ -21,7 +21,10 @@ server {
         default_type application/manifest+json;
         add_header Cache-Control "no-cache";
     }
-    location / { try_files $uri $uri/ =404; }
+    location / {
+        add_header Cache-Control "no-cache";
+        try_files $uri $uri/ =404;
+    }
 }
 ```
 ثم HTTPS: `sudo certbot --nginx -d joud.example.com`

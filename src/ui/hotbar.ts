@@ -1,4 +1,5 @@
 import { getBlock } from '../blocks/registry';
+import { icon } from './icons';
 import { blockName, t, type Lang } from './i18n';
 
 export function createHotbar(root: HTMLElement, images: Map<string, string>, onLibrary: () => void) {
@@ -14,7 +15,7 @@ export function createHotbar(root: HTMLElement, images: Map<string, string>, onL
         <button class="slot${i === active ? ' active' : ''}" data-slot="${i}" title="${blockName(lang, getBlock(id))}">
           <img src="${images.get(id)}" alt=""><small>${i + 1}</small>
         </button>`).join('')}
-        <button class="slot" data-library title="${t(lang, 'library')} (E)">▦<small>E</small></button>
+        <button class="slot" data-library title="${t(lang, 'library')} (E)">${icon('library')}<small>E</small></button>
       </div>`;
   };
 

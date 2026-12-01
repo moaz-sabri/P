@@ -6,6 +6,10 @@ const labels: Record<ButtonGroup, Key> = {
   rotate: 'rotate', edit: 'editButtons', history: 'historyButtons', interact: 'interact',
 };
 
+const SPEEDS: ['lookSpeed' | 'touchSpeed' | 'padSpeed', Key][] = [
+  ['lookSpeed', 'mouse'], ['touchSpeed', 'touch'], ['padSpeed', 'gamepad'],
+];
+
 export function createSettingsPanel(root: HTMLElement, settings: Settings,
   onChange: () => void, onClose: () => void) {
   const draw = () => {
@@ -20,7 +24,9 @@ export function createSettingsPanel(root: HTMLElement, settings: Settings,
         <fieldset><legend>${t(lang, 'shownButtons')}</legend>${BUTTON_GROUPS.map((g) =>
           `<label>${t(lang, labels[g])}<input type="checkbox" name="${g}"${settings.buttons[g] ? ' checked' : ''}></label>`).join('')}
         </fieldset>
-        <label>${t(lang, 'lookSpeed')}<input type="range" name="lookSpeed" min="0.4" max="2" step="0.1" value="${settings.lookSpeed}"></label>
+        <fieldset><legend>${t(lang, 'lookSpeed')}</legend>${SPEEDS.map(([name, label]) =>
+          `<label class="slider">${t(lang, label)}<input type="range" name="${name}" min="0.2" max="3" step="0.1" value="${settings[name]}"><output>${settings[name].toFixed(1)}×</output></label>`).join('')}
+        </fieldset>
         <label>${t(lang, 'quality')}
           <select name="quality">${(['auto', 'high', 'low'] as const).map((v) =>
             `<option value="${v}"${v === settings.quality ? ' selected' : ''}>${t(lang, v)}</option>`).join('')}</select>
@@ -41,7 +47,10 @@ export function createSettingsPanel(root: HTMLElement, settings: Settings,
     const field = e.target as HTMLInputElement;
     if (field.name === 'touch') settings.touch = field.value as Settings['touch'];
     else if (field.name === 'lang') settings.lang = field.value as Settings['lang'];
-    else if (field.name === 'lookSpeed') settings.lookSpeed = Number(field.value);
+    else if (field.name === 'lookSpeed' || field.name === 'touchSpeed' || field.name === 'padSpeed') {
+      settings[field.name] = Number(field.value);
+      field.nextElementSibling!.textContent = `${Number(field.value).toFixed(1)}×`;
+    }
     else if (field.name === 'quality') settings.quality = field.value as Settings['quality'];
     else if (field.name === 'night') settings.night = field.checked;
     else if (field.name === 'showStats') settings.showStats = field.checked;

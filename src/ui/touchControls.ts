@@ -1,7 +1,8 @@
 import type { ButtonGroup, Settings } from '../core/settings';
 import type { Mode } from '../building/editor';
 import type { Size } from '../building/stamp';
-import type { Input } from '../player/input';
+import { dragGain, type Input } from '../player/input';
+import { icon } from './icons';
 import { t, type Key, type Lang } from './i18n';
 
 export type Action = 'primary' | 'secondary' | 'pick' | 'rotate' | 'select' | 'copy' | 'move'
@@ -20,7 +21,7 @@ export function createTouchControls(root: HTMLElement, canvas: HTMLElement, inpu
   let sizing = false;
   let signature = '';
   let stickPointer: number | null = null;
-  let lookPointer: { id: number; x: number; y: number } | null = null;
+  let lookPointer: { id: number; x: number; y: number; time: number } | null = null;
   let lookScale = 1;
 
   const draw = () => {
@@ -37,11 +38,11 @@ export function createTouchControls(root: HTMLElement, canvas: HTMLElement, inpu
     input.stick = { x: 0, y: 0 };
     root.innerHTML = `
       <div class="top">
-        ${button('menu', '☰', 'pause', lang)}${button('settings', '⚙', 'settings', lang)}
-        ${visible ? button('hud', ['◱', '▫', '◳'][level], 'hudSize', lang, level ? 'lit' : '') : ''}
-        ${visible && level < 2 ? button('sizing', '▦', 'buildSize', lang, sizing || big ? 'lit' : '') : ''}
-        ${on('history') ? button('undo', '↶', 'undo', lang) + button('redo', '↷', 'redo', lang) : ''}
-        ${on('edit') ? button('select', '⬚', 'select', lang, editing ? 'lit' : '') + button('pick', '⌖', 'pick', lang) : ''}
+        ${button('menu', icon('menu'), 'pause', lang)}${button('settings', icon('settings'), 'settings', lang)}
+        ${visible ? button('hud', icon('hud'), 'hudSize', lang, level ? 'lit' : '') : ''}
+        ${visible && level < 2 ? button('sizing', icon('sizing'), 'buildSize', lang, sizing || big ? 'lit' : '') : ''}
+        ${on('history') ? button('undo', icon('undo'), 'undo', lang) + button('redo', icon('redo'), 'redo', lang) : ''}
+        ${on('edit') ? button('select', icon('select'), 'select', lang, editing ? 'lit' : '') + button('pick', icon('pick'), 'pick', lang) : ''}
       </div>
       <div class="context">
         ${!editing && sizing && visible && level < 2 ? `${stepper('width', size.width, 'narrower', 'wider')}
@@ -56,11 +57,11 @@ export function createTouchControls(root: HTMLElement, canvas: HTMLElement, inpu
       </div>
       ${on('joystick') ? '<div class="stick"><i></i></div>' : ''}
       <div class="actions">
-        ${on('run') ? button('run', '»', 'run', lang, input.touchRun ? 'lit' : '') : ''}
-        ${on('interact') ? button('interact', '✋', 'interact', lang) + button('paint', '🖌', 'paintAction', lang) : ''}
-        ${on('rotate') ? button('rotate', '⟳', 'rotate', lang) : ''}
-        ${on('build') ? button('secondary', '−', 'removeBlock', lang) + button('primary', '＋', 'place', lang, 'big') : ''}
-        ${on('jump') ? button('jump', '⤒', 'jump', lang, 'big') : ''}
+        ${on('run') ? button('run', icon('run'), 'run', lang, input.touchRun ? 'lit' : '') : ''}
+        ${on('interact') ? button('interact', icon('interact'), 'interact', lang) + button('paint', icon('paint'), 'paintAction', lang) : ''}
+        ${on('rotate') ? button('rotate', icon('rotate'), 'rotate', lang) : ''}
+        ${on('build') ? button('secondary', icon('remove'), 'removeBlock', lang) + button('primary', icon('place'), 'place', lang, 'big') : ''}
+        ${on('jump') ? button('jump', icon('jump'), 'jump', lang, 'big') : ''}
       </div>`;
     if (!on('run')) input.touchRun = false;
   };
@@ -118,13 +119,18 @@ export function createTouchControls(root: HTMLElement, canvas: HTMLElement, inpu
   // Dragging the scene looks around when the pointer is not locked.
   canvas.addEventListener('pointerdown', (e) => {
     if (!isPlaying() || document.pointerLockElement || lookPointer) return;
-    lookPointer = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    lookPointer = { id: e.pointerId, x: e.clientX, y: e.clientY, time: e.timeStamp };
     canvas.setPointerCapture(e.pointerId);
   });
   canvas.addEventListener('pointermove', (e) => {
     if (!lookPointer || e.pointerId !== lookPointer.id) return;
-    input.look((e.clientX - lookPointer.x) * lookScale, (e.clientY - lookPointer.y) * lookScale);
-    lookPointer = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    const dx = e.clientX - lookPointer.x;
+    const dy = e.clientY - lookPointer.y;
+    // A mouse dragging (TV browsers) keeps a steady gain.
+    const gain = e.pointerType === 'mouse' ? 1
+      : dragGain(Math.hypot(dx, dy) / Math.max(8, e.timeStamp - lookPointer.time));
+    input.look(dx * lookScale * gain, dy * lookScale * gain);
+    lookPointer = { id: e.pointerId, x: e.clientX, y: e.clientY, time: e.timeStamp };
   });
   const endLook = (e: PointerEvent) => {
     if (e.pointerId === lookPointer?.id) lookPointer = null;
