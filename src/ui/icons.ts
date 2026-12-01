@@ -24,6 +24,7 @@ const PATHS = {
   update: 'M20 12a8 8 0 11-2.3-5.7M20 3v5h-5',
   close: 'M6 6l12 12M18 6L6 18',
   library: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',
+  car: 'M3 16v-4l3-5h10l3 5 2 1v3h-3M8 16h8M6 14a2 2 0 100 4 2 2 0 000-4zM18 14a2 2 0 100 4 2 2 0 000-4z',
 } as const;
 
 export type IconName = keyof typeof PATHS;

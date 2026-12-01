@@ -1,3 +1,5 @@
+import type { CarStyle } from '../vehicle/options';
+
 export const BUTTON_GROUPS = ['joystick', 'jump', 'run', 'build', 'rotate', 'interact', 'edit', 'history'] as const;
 export type ButtonGroup = (typeof BUTTON_GROUPS)[number];
 
@@ -14,6 +16,8 @@ export interface Settings {
   quality: 'auto' | 'high' | 'low';
   showStats: boolean;
   night: boolean;
+  carStyle: CarStyle;
+  carColor: number;
 }
 
 const STORE = 'joudcraft.settings';
@@ -28,6 +32,8 @@ const defaults = (): Settings => ({
   quality: 'auto',
   showStats: false,
   night: false,
+  carStyle: 'sport',
+  carColor: 0,
 });
 
 export function loadSettings(): Settings {

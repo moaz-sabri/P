@@ -1,6 +1,7 @@
 import { BUILTIN_IMAGES, PALETTE } from '../blocks/palette';
 import { BLOCKS, CATEGORIES, getBlock, type Category } from '../blocks/registry';
 import type { Brush } from '../building/editor';
+import { CAR_COLORS, CAR_STYLES, type CarStyle } from '../vehicle/options';
 import { icon } from './icons';
 import { blockName, t, type Lang } from './i18n';
 
@@ -16,6 +17,11 @@ export function createLibrary(
     source: (id: string) => string;
     /** Resolves to the new picture's id. */
     upload: (file: File) => Promise<string>;
+  },
+  car: {
+    look: () => { style: CarStyle; color: number };
+    change: (style: CarStyle, color: number) => void;
+    summon: () => void;
   },
 ) {
   let lang: Lang = 'ar';
@@ -49,6 +55,13 @@ export function createLibrary(
           `<button data-image="${id}" class="${id === pictures.brush.image ? 'active' : ''}"><img src="${pictures.source(id)}" alt=""></button>`).join('')}
           <button data-upload title="${t(lang, 'upload')}" aria-label="${t(lang, 'upload')}">＋</button></div>
         <p class="error" role="alert">${failed ? t(lang, 'badImage') : ''}</p>
+        <b>${t(lang, 'car')}</b>
+        <div class="car-row">${CAR_STYLES.map((s) =>
+          `<button data-style="${s}" class="${s === car.look().style ? 'active' : ''}">${t(lang, s)}</button>`).join('')}</div>
+        <div class="swatches">${CAR_COLORS.map((hex, i) =>
+          `<button data-car-color="${i}" style="background:${hex}" aria-label="${t(lang, 'color')} ${i + 1}"
+            class="${i === car.look().color ? 'active' : ''}"></button>`).join('')}</div>
+        <button class="summon" data-summon>${icon('car')} ${t(lang, 'summonCar')}</button>
       </section>
       <nav>${(['all', ...CATEGORIES] as const).map((c) =>
         `<button data-category="${c}" class="${c === category ? 'active' : ''}">${t(lang, c)}</button>`).join('')}</nav>
@@ -87,6 +100,13 @@ export function createLibrary(
     const button = (e.target as HTMLElement).closest('button');
     if (!button) return;
     if (button.hasAttribute('data-close')) onClose();
+    else if (button.dataset.style || button.dataset.carColor) {
+      const look = car.look();
+      car.change((button.dataset.style as CarStyle) ?? look.style, Number(button.dataset.carColor ?? look.color));
+      const top = root.scrollTop;
+      draw();
+      root.scrollTop = top;
+    } else if (button.hasAttribute('data-summon')) car.summon();
     else if (button.dataset.id) onPick(button.dataset.id);
     else if (button.dataset.color) {
       pictures.brush.color = Number(button.dataset.color);

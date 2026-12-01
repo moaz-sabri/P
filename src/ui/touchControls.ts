@@ -6,7 +6,7 @@ import { icon } from './icons';
 import { t, type Key, type Lang } from './i18n';
 
 export type Action = 'primary' | 'secondary' | 'pick' | 'rotate' | 'select' | 'copy' | 'move'
-  | 'delete' | 'interact' | 'paint' | 'undo' | 'redo' | 'cancel'
+  | 'delete' | 'interact' | 'car' | 'paint' | 'undo' | 'redo' | 'cancel'
   | 'narrower' | 'wider' | 'lower' | 'higher' | 'oneBlock' | 'nextSize' | 'library' | 'settings' | 'menu';
 
 const button = (action: string, icon: string, label: Key, lang: Lang, extra = '') =>
@@ -38,7 +38,7 @@ export function createTouchControls(root: HTMLElement, canvas: HTMLElement, inpu
     input.stick = { x: 0, y: 0 };
     root.innerHTML = `
       <div class="top">
-        ${button('menu', icon('menu'), 'pause', lang)}${button('settings', icon('settings'), 'settings', lang)}
+        ${button('car', icon('car'), 'car', lang)}${button('menu', icon('menu'), 'pause', lang)}${button('settings', icon('settings'), 'settings', lang)}
         ${visible ? button('hud', icon('hud'), 'hudSize', lang, level ? 'lit' : '') : ''}
         ${visible && level < 2 ? button('sizing', icon('sizing'), 'buildSize', lang, sizing || big ? 'lit' : '') : ''}
         ${on('history') ? button('undo', icon('undo'), 'undo', lang) + button('redo', icon('redo'), 'redo', lang) : ''}

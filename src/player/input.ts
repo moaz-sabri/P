@@ -57,6 +57,15 @@ export class Input {
     return Number(this.keys.has(positive)) - Number(this.keys.has(negative));
   }
 
+  /** Raw wish for driving: throttle forward, steer to the right. */
+  drive(): { throttle: number; steer: number } {
+    this.jumpQueued = false;
+    return {
+      throttle: this.axis('KeyW', 'KeyS') + this.axis('ArrowUp', 'ArrowDown') + this.stick.y + this.pad.y,
+      steer: this.axis('KeyD', 'KeyA') + this.axis('ArrowRight', 'ArrowLeft') + this.stick.x + this.pad.x,
+    };
+  }
+
   /** Movement wish rotated into world space by the current yaw. */
   intent(): { x: number; z: number; run: boolean; jump: boolean } {
     const forward = this.axis('KeyW', 'KeyS') + this.stick.y + this.pad.y;

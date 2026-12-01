@@ -33,6 +33,8 @@ export class Editor {
   private offset = 0;
   /** How wide and high one click builds. */
   size: Size = { width: 1, height: 1 };
+  /** Something other than blocks standing there, such as the car. */
+  occupied: (block: PlacedBlock) => boolean = () => false;
 
   constructor(
     private readonly world: World,
@@ -71,7 +73,7 @@ export class Editor {
       const all = stampOffsets(this.size, this.yaw(), flat)
         .map((o) => ({ ...cell, x: at.x + o.x, y: at.y + o.y, z: at.z + o.z }));
       // A large wall is trimmed to the free cells inside the platform.
-      const free = all.filter((b) => canPlace(this.world, b, b, this.player()));
+      const free = all.filter((b) => canPlace(this.world, b, b, this.player()) && !this.occupied(b));
       return free.length ? free : all.filter((b) => this.world.contains(b));
     }
     return [bottom, { ...bottom, y: bottom.y + 1, state: DOOR_TOP }];
@@ -91,7 +93,7 @@ export class Editor {
   }
 
   canBuild(blocks: PlacedBlock[]): boolean {
-    return blocks.length > 0 && blocks.every((b) => canPlace(this.world, b, b, this.player()));
+    return blocks.length > 0 && blocks.every((b) => canPlace(this.world, b, b, this.player()) && !this.occupied(b));
   }
 
   /** Opens or closes the aimed door. */
@@ -145,6 +147,7 @@ export class Editor {
     const body = playerBox(this.player());
     return blocks.length > 0 && blocks.every((b) =>
       this.world.contains(b)
+      && !this.occupied(b)
       && (!this.world.get(b.x, b.y, b.z) || freed.has(keyOf(b)))
       && !(getBlock(b.id).solid && blockBoxes(b, b.x, b.y, b.z).some((box) => overlaps(box, body))));
   }

@@ -1,6 +1,7 @@
 import './style.css';
 import { Vector3 } from 'three';
 import { Editor } from './building/editor';
+import { getBlock } from './blocks/registry';
 import { BUILD, PHYSICS, PLATFORM, PLAYER } from './core/config';
 import { startLoop } from './core/loop';
 import { loadSettings, saveSettings } from './core/settings';
@@ -28,16 +29,19 @@ import { createTouchControls, type Action } from './ui/touchControls';
 import { createWorldsPanel } from './ui/worldsPanel';
 import { preventZoom } from './ui/noZoom';
 import { setupPwa } from './pwa/pwa';
+import { createCarView } from './render/carView';
+import { overlaps, type SolidQuery } from './physics/aabb';
+import { CAR, carBlocked, carBoxes, createCar, stepCar, type Car } from './vehicle/car';
 import { WorldRepository } from './storage/repository';
 import { WorldSession } from './storage/session';
 import { imageId } from './storage/format';
-import { World } from './world/world';
+import { blockBoxes, World } from './world/world';
 
 type Screen = 'welcome' | 'menu' | 'playing' | 'library' | 'settings' | 'worlds';
 
 const KEY_ACTIONS: Record<string, Action> = {
   KeyE: 'library', KeyR: 'rotate', KeyV: 'select', KeyC: 'copy', KeyM: 'move',
-  KeyF: 'interact', KeyP: 'paint', KeyX: 'delete', Delete: 'delete', KeyZ: 'undo', KeyY: 'redo', Escape: 'menu',
+  KeyF: 'interact', KeyG: 'car', KeyP: 'paint', KeyX: 'delete', Delete: 'delete', KeyZ: 'undo', KeyY: 'redo', Escape: 'menu',
   BracketRight: 'wider', BracketLeft: 'narrower', Equal: 'higher', Minus: 'lower', Digit0: 'oneBlock',
 };
 
@@ -152,7 +156,85 @@ async function boot(): Promise<void> {
       localImages[id] = data;
       return id;
     },
+  }, {
+    look: () => ({ style: settings.carStyle, color: settings.carColor }),
+    change: (style, color) => {
+      settings.carStyle = style;
+      settings.carColor = color;
+      carView.setLook(style, color);
+      saveSettings(settings);
+    },
+    summon: () => {
+      summonCar();
+      play();
+    },
   });
+
+  // The car lives only while the game is open; its look is a saved setting.
+  const carView = createCarView(view.scene);
+  carView.setLook(settings.carStyle, settings.carColor);
+  let car: Car | null = null;
+  let driving = false;
+  let shake = 0;
+
+  const solidsWithCar: SolidQuery = (region) =>
+    car ? [...world.solidsIn(region), ...carBoxes(car).filter((b) => overlaps(b, region))] : world.solidsIn(region);
+
+  editor.occupied = (b) => car !== null
+    && blockBoxes(b, b.x, b.y, b.z).some((box) => carBoxes(car!).some((c) => overlaps(box, c)));
+
+  const setDriving = (on: boolean) => {
+    driving = on;
+    document.body.classList.toggle('driving', on);
+    editor.cancel();
+    input.reset();
+  };
+
+  /** Puts the car just ahead of the player, trying farther and sideways spots. */
+  function summonCar(): void {
+    if (driving) return;
+    const yaw = input.yaw;
+    for (const turn of [0, 0.6, -0.6, 1.4, -1.4, Math.PI]) {
+      for (const away of [3, 4.5]) {
+        const next = createCar(body.x - Math.sin(yaw + turn) * away, body.y, body.z - Math.cos(yaw + turn) * away, yaw);
+        if (!carBlocked(next, world.bounds, world.solidsIn)) {
+          car = next;
+          return;
+        }
+      }
+    }
+  }
+
+  const nearCar = () => car !== null && Math.hypot(car.x - body.x, car.y - body.y, car.z - body.z) < 5;
+
+  /** Steps out on the first free side, or onto the roof. */
+  function leaveCar(): void {
+    const { x, y, z, heading } = car!;
+    const sides = [-Math.PI / 2, Math.PI / 2, Math.PI, 0].map((turn) => {
+      const away = turn === Math.PI || turn === 0 ? 2 : 1.4;
+      return createBody(x - Math.sin(heading - turn) * away, y, z - Math.cos(heading - turn) * away);
+    });
+    const w = PLAYER.halfWidth;
+    const free = sides.find((p) => {
+      const box = { minX: p.x - w, maxX: p.x + w, minY: p.y, maxY: p.y + PLAYER.height, minZ: p.z - w, maxZ: p.z + w };
+      return box.minX >= world.bounds.minX && box.maxX <= world.bounds.maxX
+        && box.minZ >= world.bounds.minZ && box.maxZ <= world.bounds.maxZ
+        && !solidsWithCar(box).some((s) => overlaps(box, s));
+    });
+    Object.assign(body, free ?? createBody(x, y + CAR.height + 0.05, z), { onGround: false });
+    Object.assign(previous, { x: body.x, y: body.y, z: body.z });
+    eye = body.y;
+    car!.speed = 0;
+    input.pitch = -0.1;
+    setDriving(false);
+  }
+
+  /** One key or button: leave, enter when close, otherwise bring the car. */
+  const useCar = () => {
+    if (driving) leaveCar();
+    else if (nearCar()) setDriving(true);
+    else summonCar();
+  };
 
   editor.onEdit = (changes) => effects.add(changes);
 
@@ -165,6 +247,13 @@ async function boot(): Promise<void> {
 
   const act = (action: Action) => {
     aim();
+    if (action === 'car') return useCar();
+    // Behind the wheel only leaving and the menus work.
+    if (driving && action === 'interact') return leaveCar();
+    if (driving && !['menu', 'settings', 'library'].includes(action)) return;
+    if (action === 'interact' && nearCar() && !(target?.block && getBlock(world.get(target.block.x, target.block.y, target.block.z)!.id).shape === 'door')) {
+      return setDriving(true);
+    }
     switch (action) {
       case 'primary': return editor.primary(target);
       case 'secondary': return editor.secondary(target);
@@ -360,6 +449,8 @@ async function boot(): Promise<void> {
   try {
     const repo = await WorldRepository.open();
     session = new WorldSession(repo, world, player, () => {
+      car = null;
+      setDriving(false);
       editor.reset();
       refreshWorld();
     }, showSaveState);
@@ -379,6 +470,22 @@ async function boot(): Promise<void> {
   window.addEventListener('beforeunload', (e) => {
     if (session && session.autosave.state !== 'saved') e.preventDefault();
   });
+  /** Follows from behind, coming closer instead of looking through walls. */
+  const back = new Vector3();
+  const pivot = new Vector3();
+  function chaseCamera(c: Car, dt: number): void {
+    const turn = Math.atan2(Math.sin(c.heading - input.yaw), Math.cos(c.heading - input.yaw));
+    input.yaw += turn * (1 - Math.exp(-5 * dt));
+    input.pitch = -0.28;
+    pivot.set(c.x, c.y + 1.6, c.z);
+    back.set(Math.sin(input.yaw), 0.3, Math.cos(input.yaw)).normalize();
+    const wall = raycast(world, pivot, back, 6);
+    const distance = wall ? Math.max(1, Math.hypot(wall.block!.x + 0.5 - pivot.x, wall.block!.z + 0.5 - pivot.z) - 1) : 6;
+    view.camera.position.copy(pivot).addScaledVector(back, distance);
+    shake *= Math.exp(-8 * dt);
+    view.camera.position.y += Math.sin(performance.now() / 18) * shake;
+    view.camera.rotation.set(input.pitch, input.yaw, 0);
+  }
   let frames = 0;
   let elapsed = 0;
   let eye = 0;
@@ -386,7 +493,19 @@ async function boot(): Promise<void> {
     PHYSICS.step,
     () => {
       Object.assign(previous, { x: body.x, y: body.y, z: body.z });
-      if (isPlaying()) stepBody(body, input.intent(), PHYSICS.step, world.bounds, world.solidsIn);
+      if (!isPlaying()) return;
+      if (!car) return stepBody(body, input.intent(), PHYSICS.step, world.bounds, world.solidsIn);
+      if (!driving) {
+        stepCar(car, { throttle: 0, steer: 0 }, PHYSICS.step, world.bounds, world.solidsIn);
+        return stepBody(body, input.intent(), PHYSICS.step, world.bounds, solidsWithCar);
+      }
+      const impact = stepCar(car, input.drive(), PHYSICS.step, world.bounds, world.solidsIn);
+      if (impact > 3) {
+        shake = Math.min(0.25, impact * 0.02);
+        navigator.vibrate?.(60);
+      }
+      // The player rides along, so saving and stepping out start from the car.
+      Object.assign(body, { x: car.x, y: car.y, z: car.z, vx: 0, vy: 0, vz: 0 });
     },
     (alpha, frame) => {
       gamepad.update(frame);
@@ -397,11 +516,15 @@ async function boot(): Promise<void> {
       eye = body.onGround && Math.abs(feet - eye) < 0.7 ? eye + (feet - eye) * (1 - Math.exp(-18 * frame)) : feet;
       view.camera.position.set(lerp(previous.x, body.x), eye + PLAYER.eyeHeight, lerp(previous.z, body.z));
       view.camera.rotation.set(input.pitch, input.yaw, 0);
+      if (driving && car) chaseCamera(car, frame);
+      carView.update(car, playing ? frame : 0);
       const changed = worldView.sync();
       if (changed) murals.sync();
 
       ghost.hide();
-      if (playing) aim();
+      if (playing && !driving) aim();
+      else target = null;
+      element('#crosshair').hidden = driving;
       if (playing && target && editor.mode === 'build') {
         const blocks = editor.preview(target);
         ghost.show(blocks, editor.canBuild(blocks));

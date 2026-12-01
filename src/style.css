@@ -270,3 +270,12 @@ kbd { display: inline-block; padding: 2px var(--space-2); border: 1px solid var(
 
 .pad-focus { outline: 3px solid var(--color-accent-secondary) !important; outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { *, *::after { animation: none !important; transition: none !important; } }
+
+/* ===== Car ===== */
+.car-row { display: flex; gap: var(--space-1); }
+.car-row button { flex: 1; min-height: 36px; color: var(--color-text-primary); }
+.car-row button.active { border-color: var(--color-accent); background: var(--color-active); }
+.summon { display: flex; justify-content: center; align-items: center; gap: var(--space-2); min-height: 40px; color: var(--color-text-primary); }
+/* Behind the wheel only the stick and the top bar stay. */
+.driving .actions, .driving .context, .driving #current, .driving #hotbar, .driving .top .pad:not([data-action=car], [data-action=menu], [data-action=settings]) { display: none; }
+.driving .top [data-action=car] { border-color: var(--color-accent); background: var(--color-accent); color: var(--color-on-accent); }
