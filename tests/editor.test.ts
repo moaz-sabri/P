@@ -87,3 +87,23 @@ describe('editor', () => {
     expect(rotateGroup(rotateGroup(rotateGroup(once)))).toEqual(start);
   });
 });
+
+describe('build size', () => {
+  it('builds a wall in one click and undoes it in one step', () => {
+    const { world, editor } = setup();
+    editor.resize(2, 1);
+    editor.primary(at(0, 0, 0));
+    expect(world.all()).toHaveLength(6);
+    editor.undo();
+    expect(world.all()).toHaveLength(0);
+  });
+
+  it('limits the size and trims what falls outside the platform', () => {
+    const { world, editor } = setup();
+    editor.resize(99, 99);
+    expect(editor.size).toEqual({ width: 8, height: 8 });
+    editor.primary(at(63, 60, 0));
+    expect(world.all().length).toBeGreaterThan(0);
+    expect(world.all().every((b) => world.contains(b))).toBe(true);
+  });
+});

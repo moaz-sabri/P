@@ -102,3 +102,48 @@ html { touch-action: pan-x pan-y; -webkit-text-size-adjust: 100%; text-size-adju
 .pad-focus { outline: 3px solid #1f8bff !important; outline-offset: 2px; }
 .pad #crosshair { width: 8px; height: 8px; margin: -4px; }
 .pad-focus { outline: 3px solid #1f8bff !important; outline-offset: 2px; }
+
+/* Title screen */
+#welcome { position: fixed; z-index: 5; inset: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 12px; padding: 16px; background: radial-gradient(circle at 50% 35%, #6b4a32, #2f2620 75%); color: #fbf6ec; text-align: center; }
+#welcome h1 { font-size: clamp(2.4rem, 9vw, 4.5rem); text-shadow: 0 4px 0 #c8663a, 0 10px 24px rgb(0 0 0 / 0.5); }
+#welcome button { margin-top: 8px; padding: 12px 44px; border-radius: 14px; background: #c8663a; color: #fff; font-size: 1.3rem; font-weight: 700; box-shadow: 0 6px 0 #8f4424; }
+#welcome button:active { transform: translateY(4px); box-shadow: 0 2px 0 #8f4424; }
+#welcome .blocks { display: flex; direction: ltr; gap: 6px; min-height: 64px; }
+#welcome .blocks img { width: 64px; height: 64px; animation: bob 2.4s ease-in-out infinite; }
+#welcome .blocks img:nth-child(2n) { animation-delay: -1.2s; }
+@keyframes bob { 50% { transform: translateY(-10px); } }
+@media (prefers-reduced-motion: reduce) { #welcome .blocks img { animation: none; } }
+
+/* Build size */
+.context .stepper { display: flex; align-items: center; gap: 8px; padding: 4px 8px; }
+.context .stepper button { width: 34px; height: 34px; padding: 0; background: rgb(255 250 240 / 0.22); font-size: 1.2rem; }
+.stepper b { min-width: 1.2em; text-align: center; }
+
+/* Touch layout: stick in one lower corner, a compact grid of actions in the other. */
+.actions { display: grid; grid-template-columns: repeat(3, 50px); grid-template-areas: "interact paint rotate" "run remove jump" ". . place"; justify-items: center; align-items: center; gap: 6px; width: auto; }
+.actions [data-action=interact] { grid-area: interact; }
+.actions [data-action=paint] { grid-area: paint; }
+.actions [data-action=rotate] { grid-area: rotate; }
+.actions [data-action=run] { grid-area: run; }
+.actions [data-action=secondary] { grid-area: remove; }
+.actions [data-action=jump] { grid-area: jump; }
+.actions [data-action=primary] { grid-area: place; }
+.actions .pad.big { width: 56px; height: 56px; }
+@media (max-height: 480px) {
+  .actions { width: auto; bottom: calc(10px + env(safe-area-inset-bottom)); }
+  .stick { bottom: calc(14px + env(safe-area-inset-bottom)); }
+  .touch .slot { width: min(40px, 5.2vw); font-size: 1rem; }
+  .touch .slot small { display: none; }
+  .touch .slots { gap: 2px; padding: 3px; }
+}
+/* Narrow landscape phones: the bar would reach under the controls, so lift them. */
+@media (max-height: 480px) and (max-width: 740px) {
+  .actions, .stick { bottom: calc(54px + env(safe-area-inset-bottom)); }
+}
+.hud-mini .pad { opacity: 0.75; }
+.hud-mini .stick, .hud-clean .stick { width: 92px; height: 92px; opacity: 0.7; }
+.hud-mini .stick i, .hud-clean .stick i { width: 40px; height: 40px; }
+.hud-mini .actions .pad { width: 44px; height: 44px; font-size: 1.2rem; }
+.touch.hud-mini .slot { width: min(34px, 4.6vw); }
+.hud-mini #current, .hud-clean #hotbar, .hud-clean #save, .hud-clean #stats { display: none; }
+.hud-clean .top .pad { opacity: 0.55; }

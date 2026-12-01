@@ -16,7 +16,7 @@ export function createMenu(root: HTMLElement, onPlay: () => void, onSettings: ()
   // Entries that are not translation keys are shown as written.
   const controls: [Key | { text: string }, Key][] = [
     [{ text: 'WASD' }, 'move'], ['mouse', 'look'], [{ text: 'Space' }, 'jump'], [{ text: 'Shift' }, 'run'], ['climbKeys', 'climb'],
-    ['leftClick', 'place'], ['rightClick', 'removeBlock'], ['middleClick', 'pick'], [{ text: 'R' }, 'rotate'], [{ text: 'F' }, 'interact'], [{ text: 'P' }, 'paintAction'],
+    ['leftClick', 'place'], ['rightClick', 'removeBlock'], ['middleClick', 'pick'], [{ text: 'R' }, 'rotate'], [{ text: '[ ]  - =' }, 'sizeKeys'], [{ text: 'F' }, 'interact'], [{ text: 'P' }, 'paintAction'],
     ['wheel', 'quick'], [{ text: 'E' }, 'library'], [{ text: 'V' }, 'select'], [{ text: 'C / M / X' }, 'groupKeys'],
     [{ text: 'Z / Y' }, 'undoRedo'], [{ text: 'Esc' }, 'pause'],
   ];

@@ -6,6 +6,7 @@ import { blockBoxes, type Cell, type PlacedBlock, type Vec, type World } from '.
 import { blocksInRegion, normalize, regionOf, rotateGroup, type Region } from './group';
 import { History, type Change } from './history';
 import { canPlace, faceFor, playerBox, rotationFor } from './placement';
+import { clampSize, SIZE_PRESETS, stampOffsets, type Size } from './stamp';
 
 export type Mode = 'build' | 'select' | 'paste';
 
@@ -30,6 +31,8 @@ export class Editor {
   private second: Vec | null = null;
   private clipboard: Clipboard | null = null;
   private offset = 0;
+  /** How wide and high one click builds. */
+  size: Size = { width: 1, height: 1 };
 
   constructor(
     private readonly world: World,
@@ -62,12 +65,33 @@ export class Editor {
     const aimed = target.block && this.world.get(target.block.x, target.block.y, target.block.z);
     const at = aimed && getBlock(aimed.id).shape === 'panel' ? target.block! : target.place;
     const bottom = { ...cell, ...at };
-    if (getBlock(cell.id).shape !== 'door') return [bottom];
+    const { shape } = getBlock(cell.id);
+    if (shape !== 'door') {
+      const flat = shape === 'panel' && cell.face! < 2;
+      const all = stampOffsets(this.size, this.yaw(), flat)
+        .map((o) => ({ ...cell, x: at.x + o.x, y: at.y + o.y, z: at.z + o.z }));
+      // A large wall is trimmed to the free cells inside the platform.
+      const free = all.filter((b) => canPlace(this.world, b, b, this.player()));
+      return free.length ? free : all.filter((b) => this.world.contains(b));
+    }
     return [bottom, { ...bottom, y: bottom.y + 1, state: DOOR_TOP }];
   }
 
+  resize(width: number, height: number): void {
+    this.size = { width: clampSize(this.size.width + width), height: clampSize(this.size.height + height) };
+  }
+
+  resetSize(): void {
+    this.size = { width: 1, height: 1 };
+  }
+
+  nextSize(): void {
+    const at = SIZE_PRESETS.findIndex((p) => p.width === this.size.width && p.height === this.size.height);
+    this.size = { ...SIZE_PRESETS[(at + 1) % SIZE_PRESETS.length] };
+  }
+
   canBuild(blocks: PlacedBlock[]): boolean {
-    return blocks.every((b) => canPlace(this.world, b, b, this.player()));
+    return blocks.length > 0 && blocks.every((b) => canPlace(this.world, b, b, this.player()));
   }
 
   /** Opens or closes the aimed door. */
@@ -184,6 +208,7 @@ export class Editor {
   /** Forgets history and tools when another world is loaded. */
   reset(): void {
     this.cancel();
+    this.resetSize();
     this.history.clear();
   }
 

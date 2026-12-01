@@ -1,5 +1,7 @@
 const messages = {
   ar: {
+    width: 'العرض', height: 'الارتفاع', buildSize: 'حجم البناء', hudSize: 'تصغير أو إخفاء الأزرار',
+    play: 'ابدأ اللعب', tagline: 'ابنِ عالمك قطعةً قطعة', sizeKeys: 'العرض / الارتفاع (0 للعودة)',
     title: 'JoudCraft', start: 'ابدأ البناء', resume: 'متابعة', paused: 'إيقاف مؤقت',
     move: 'الحركة', look: 'النظر', jump: 'القفز', run: 'الجري', pause: 'القائمة', mouse: 'الفأرة',
     place: 'وضع قطعة', removeBlock: 'إزالة قطعة', pick: 'نسخ قطعة', rotate: 'تدوير', library: 'مكتبة القطع',
@@ -29,10 +31,12 @@ const messages = {
     pane: 'زجاج', paint: 'ملوّن', lamp: 'مضيء', picture: 'صورة', color: 'اللون', pictures: 'الصور',
     upload: 'إضافة صورة من جهازك', badImage: 'هذا المتصفح لا يستطيع فتح الملف، جرّب JPG أو PNG', night: 'وضع الليل',
     interact: 'فتح / إغلاق الباب', paintAction: 'تلوين القطعة',
-    gamepad: 'يد التحكم', gamepadHelp: 'العصا: حركة ونظر · A قفز · RT وضع · LT إزالة · LB/RB تبديل · B باب · X تلوين · Y المكتبة · Back تحديد · Start القائمة. اضغط أي زر ليتعرف عليها المتصفح.',
+    gamepad: 'يد التحكم', gamepadHelp: 'العصا: حركة ونظر · A قفز · RT وضع · LT إزالة · LB/RB تبديل · ↓ حجم البناء · B باب · X تلوين · Y المكتبة · Back تحديد · Start القائمة. اضغط أي زر ليتعرف عليها المتصفح.',
     noWebgl: 'تعذر تشغيل الرسوميات ثلاثية الأبعاد (WebGL) في هذا المتصفح.',
   },
   en: {
+    width: 'Width', height: 'Height', buildSize: 'Build size', hudSize: 'Shrink or hide buttons',
+    play: 'Play', tagline: 'Build your world, block by block', sizeKeys: 'Width / height (0 resets)',
     title: 'JoudCraft', start: 'Start Building', resume: 'Resume', paused: 'Paused',
     move: 'Move', look: 'Look', jump: 'Jump', run: 'Run', pause: 'Menu', mouse: 'Mouse',
     place: 'Place block', removeBlock: 'Remove block', pick: 'Pick block', rotate: 'Rotate', library: 'Block library',
@@ -62,7 +66,7 @@ const messages = {
     pane: 'Glass', paint: 'Painted', lamp: 'Lamp', picture: 'Picture', color: 'Colour', pictures: 'Pictures',
     upload: 'Add a picture from your device', badImage: 'This browser cannot open the file, try JPG or PNG', night: 'Night mode',
     interact: 'Open / close door', paintAction: 'Paint block',
-    gamepad: 'Gamepad', gamepadHelp: 'Sticks: move and look · A jump · RT place · LT remove · LB/RB switch · B door · X paint · Y library · Back select · Start menu. Press any button so the browser detects it.',
+    gamepad: 'Gamepad', gamepadHelp: 'Sticks: move and look · A jump · RT place · LT remove · LB/RB switch · D-pad down build size · B door · X paint · Y library · Back select · Start menu. Press any button so the browser detects it.',
     noWebgl: '3D graphics (WebGL) could not start in this browser.',
   },
 } as const;

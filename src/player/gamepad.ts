@@ -36,7 +36,7 @@ export function stick(x = 0, y = 0): { x: number; y: number } {
 // Standard mapping indices: https://w3c.github.io/gamepad/#remapping
 const PLAY: Record<number, Action> = {
   1: 'interact', 2: 'paint', 3: 'library', 6: 'secondary', 7: 'primary',
-  8: 'select', 9: 'menu', 11: 'rotate', 12: 'pick', 13: 'rotate', 14: 'undo', 15: 'redo',
+  8: 'select', 9: 'menu', 11: 'rotate', 12: 'pick', 13: 'nextSize', 14: 'undo', 15: 'redo',
 };
 const SELECTION: Record<number, Action> = { 1: 'delete', 2: 'copy', 3: 'move' };
 const ARROWS: Record<number, Direction> = { 12: 'up', 13: 'down', 14: 'left', 15: 'right' };

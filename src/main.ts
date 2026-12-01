@@ -22,6 +22,7 @@ import { createHotbar } from './ui/hotbar';
 import { t } from './ui/i18n';
 import { createLibrary } from './ui/library';
 import { createMenu, type MenuAction } from './ui/menu';
+import { createWelcome } from './ui/welcome';
 import { createSettingsPanel } from './ui/settingsPanel';
 import { createTouchControls, type Action } from './ui/touchControls';
 import { createWorldsPanel } from './ui/worldsPanel';
@@ -32,11 +33,12 @@ import { WorldSession } from './storage/session';
 import { imageId } from './storage/format';
 import { World } from './world/world';
 
-type Screen = 'menu' | 'playing' | 'library' | 'settings' | 'worlds';
+type Screen = 'welcome' | 'menu' | 'playing' | 'library' | 'settings' | 'worlds';
 
 const KEY_ACTIONS: Record<string, Action> = {
   KeyE: 'library', KeyR: 'rotate', KeyV: 'select', KeyC: 'copy', KeyM: 'move',
   KeyF: 'interact', KeyP: 'paint', KeyX: 'delete', Delete: 'delete', KeyZ: 'undo', KeyY: 'redo', Escape: 'menu',
+  BracketRight: 'wider', BracketLeft: 'narrower', Equal: 'higher', Minus: 'lower', Digit0: 'oneBlock',
 };
 
 const element = (selector: string) => document.querySelector<HTMLElement>(selector)!;
@@ -47,7 +49,7 @@ const settings = loadSettings();
 const coarse = window.matchMedia('(pointer: coarse)');
 /** Phones and tablets play in landscape only; matches the overlay in style.css. */
 const portrait = window.matchMedia('(pointer: coarse) and (orientation: portrait)');
-let screen: Screen = 'menu';
+let screen: Screen = 'welcome';
 /** Closing the settings returns to wherever they were opened from. */
 let settingsFrom: Screen = 'menu';
 
@@ -64,6 +66,11 @@ let onMenuAction = (_action: MenuAction) => {};
 preventZoom();
 const menu = createMenu(element('#menu'), () => onPlay(), () => show('settings'), (a) => onMenuAction(a));
 menu.setLang(settings.lang);
+const welcome = createWelcome(element('#welcome'), () => {
+  screen = 'menu';
+  welcome.hide();
+});
+welcome.setLang(settings.lang);
 const pwa = setupPwa(() => menu.setPwa(pwa?.canInstall() ?? false, pwa?.canUpdate() ?? false));
 
 const isPlaying = () => screen === 'playing' && !portrait.matches;
@@ -111,6 +118,7 @@ async function boot(): Promise<void> {
   const ghost = createGhost(view.scene);
   const effects = createEffects(view.scene);
   const images = renderThumbnails();
+  welcome.setBlocks(['cube_brick', 'cube_wood', 'cube_glass', 'stair_stone', 'cube_stone'].map((id) => images.get(id)!));
   const body = createBody(0, 0, 0);
 
   const bar = createHotbar(element('#hotbar'), images, () => show('library'));
@@ -175,6 +183,12 @@ async function boot(): Promise<void> {
       case 'undo': return editor.undo();
       case 'redo': return editor.redo();
       case 'cancel': return editor.cancel();
+      case 'wider': return editor.resize(1, 0);
+      case 'narrower': return editor.resize(-1, 0);
+      case 'higher': return editor.resize(0, 1);
+      case 'lower': return editor.resize(0, -1);
+      case 'oneBlock': return editor.resetSize();
+      case 'nextSize': return editor.nextSize();
       default: return show(action);
     }
   };
@@ -241,6 +255,7 @@ async function boot(): Promise<void> {
 
   const applySettings = () => {
     menu.setLang(settings.lang);
+    welcome.setLang(settings.lang);
     element('#rotate p').textContent = t(settings.lang, 'rotateDevice');
     bar.setLang(settings.lang);
     library.setLang(settings.lang);
@@ -275,7 +290,7 @@ async function boot(): Promise<void> {
     focus: (direction) => focus.move(direction),
     confirm: () => focus.confirm(),
     back: () => {
-      if (portrait.matches) return;
+      if (portrait.matches || screen === 'welcome') return;
       if (screen === 'menu' || screen === 'library') onPlay();
       else if (screen === 'settings' && settingsFrom === 'playing') play();
       else show('menu');
@@ -319,7 +334,7 @@ async function boot(): Promise<void> {
     if (screen !== 'playing') {
       const typing = e.target instanceof HTMLInputElement;
       if (screen === 'library' && !typing && e.code === 'KeyE') play();
-      else if (e.code === 'Escape' && screen !== 'menu') show('menu');
+      else if (e.code === 'Escape' && screen !== 'menu' && screen !== 'welcome') show('menu');
       return;
     }
     const digit = /^Digit([1-9])$/.exec(e.code);
@@ -393,7 +408,7 @@ async function boot(): Promise<void> {
       ghost.frame(editor.region(target));
       touch.update({
         lang: settings.lang, mode: editor.mode, selection: editor.hasSelection(),
-        visible: showsButtons(), buttons: { ...settings.buttons },
+        visible: showsButtons(), buttons: { ...settings.buttons }, size: editor.size,
       });
       lamps.update(frame, view.camera.position, changed);
       effects.update(frame);
@@ -411,5 +426,7 @@ async function boot(): Promise<void> {
 
 boot().catch((error) => {
   console.error(error);
+  welcome.hide();
+  screen = 'menu';
   menu.showError('noWebgl');
 });
