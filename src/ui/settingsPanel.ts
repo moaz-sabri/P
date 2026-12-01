@@ -27,6 +27,8 @@ export function createSettingsPanel(root: HTMLElement, settings: Settings,
         <fieldset><legend>${t(lang, 'lookSpeed')}</legend>${SPEEDS.map(([name, label]) =>
           `<label class="slider">${t(lang, label)}<input type="range" name="${name}" min="0.2" max="3" step="0.1" value="${settings[name]}"><output>${settings[name].toFixed(1)}×</output></label>`).join('')}
         </fieldset>
+        <label class="slider">${t(lang, 'volume')}<input type="range" name="volume" min="0" max="1" step="0.1" value="${settings.volume}"><output>${Math.round(settings.volume * 100)}%</output></label>
+        <label>${t(lang, 'ambient')}<input type="checkbox" name="ambient"${settings.ambient ? ' checked' : ''}></label>
         <label>${t(lang, 'quality')}
           <select name="quality">${(['auto', 'high', 'low'] as const).map((v) =>
             `<option value="${v}"${v === settings.quality ? ' selected' : ''}>${t(lang, v)}</option>`).join('')}</select>
@@ -52,6 +54,10 @@ export function createSettingsPanel(root: HTMLElement, settings: Settings,
       field.nextElementSibling!.textContent = `${Number(field.value).toFixed(1)}×`;
     }
     else if (field.name === 'quality') settings.quality = field.value as Settings['quality'];
+    else if (field.name === 'volume') {
+      settings.volume = Number(field.value);
+      field.nextElementSibling!.textContent = `${Math.round(settings.volume * 100)}%`;
+    } else if (field.name === 'ambient') settings.ambient = field.checked;
     else if (field.name === 'night') settings.night = field.checked;
     else if (field.name === 'showStats') settings.showStats = field.checked;
     else settings.buttons[field.name as ButtonGroup] = field.checked;

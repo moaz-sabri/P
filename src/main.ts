@@ -1,5 +1,6 @@
 import './style.css';
 import { Vector3 } from 'three';
+import { createSound, surfaceOf } from './audio/sound';
 import { Editor } from './building/editor';
 import { getBlock } from './blocks/registry';
 import { BUILD, PHYSICS, PLATFORM, PLAYER } from './core/config';
@@ -65,6 +66,12 @@ const showsButtons = () => settings.touch === 'on'
 let padActive = false;
 
 const input = new Input(() => isPlaying());
+const sound = createSound();
+// One soft click for every menu and panel button; on-screen game buttons stay quiet.
+window.addEventListener('click', (e) => {
+  const button = (e.target as HTMLElement).closest?.('button');
+  if (button && !button.closest('#controls')) sound.play('click');
+});
 let onPlay = () => {};
 let onMenuAction = (_action: MenuAction) => {};
 preventZoom();
@@ -184,6 +191,7 @@ async function boot(): Promise<void> {
     && blockBoxes(b, b.x, b.y, b.z).some((box) => carBoxes(car!).some((c) => overlaps(box, c)));
 
   const setDriving = (on: boolean) => {
+    if (driving !== on) sound.play('car');
     driving = on;
     document.body.classList.toggle('driving', on);
     editor.cancel();
@@ -236,7 +244,16 @@ async function boot(): Promise<void> {
     else summonCar();
   };
 
-  editor.onEdit = (changes) => effects.add(changes);
+  editor.onEdit = (changes) => {
+    effects.add(changes);
+    // One sound per action, however many blocks it touched.
+    const { before, after } = changes[0] ?? {};
+    const cell = after ?? before;
+    if (!cell) return;
+    const { shape, material } = getBlock(cell.id);
+    if (before && after && before.id === after.id) sound.play(shape === 'door' ? 'door' : 'paint');
+    else sound.play(after ? 'place' : 'remove', surfaceOf(material));
+  };
 
   const direction = new Vector3();
   let target: Hit | null = null;
@@ -358,6 +375,7 @@ async function boot(): Promise<void> {
     view.setLowQuality(settings.quality === 'low' || (settings.quality === 'auto' && coarse.matches));
     stats.hidden = !settings.showStats;
     view.setNight(settings.night);
+    sound.set(settings.volume, settings.ambient);
     saveSettings(settings);
     showSaveState();
   };
@@ -489,18 +507,38 @@ async function boot(): Promise<void> {
   let frames = 0;
   let elapsed = 0;
   let eye = 0;
+  let stride = 0;
+  let wasOnGround = true;
+  /** Footsteps, jumps and landings follow what the body actually did. */
+  function walkSounds(fallSpeed: number): void {
+    if (body.onGround && !wasOnGround && fallSpeed < -6) sound.play('land');
+    else if (!body.onGround && wasOnGround && body.vy > 2) sound.play('jump');
+    wasOnGround = body.onGround;
+    if (!body.onGround) return;
+    stride += Math.hypot(body.x - previous.x, body.z - previous.z);
+    if (stride > 1.6) {
+      stride = 0;
+      sound.play('step');
+    }
+  }
   startLoop(
     PHYSICS.step,
     () => {
       Object.assign(previous, { x: body.x, y: body.y, z: body.z });
       if (!isPlaying()) return;
-      if (!car) return stepBody(body, input.intent(), PHYSICS.step, world.bounds, world.solidsIn);
+      const walk = (solids: SolidQuery) => {
+        const fallSpeed = body.vy;
+        stepBody(body, input.intent(), PHYSICS.step, world.bounds, solids);
+        walkSounds(fallSpeed);
+      };
+      if (!car) return walk(world.solidsIn);
       if (!driving) {
         stepCar(car, { throttle: 0, steer: 0 }, PHYSICS.step, world.bounds, world.solidsIn);
-        return stepBody(body, input.intent(), PHYSICS.step, world.bounds, solidsWithCar);
+        return walk(solidsWithCar);
       }
       const impact = stepCar(car, input.drive(), PHYSICS.step, world.bounds, world.solidsIn);
       if (impact > 3) {
+        sound.play('crash', impact);
         shake = Math.min(0.25, impact * 0.02);
         navigator.vibrate?.(60);
       }
@@ -539,6 +577,8 @@ async function boot(): Promise<void> {
       });
       lamps.update(frame, view.camera.position, changed);
       effects.update(frame);
+      sound.engine(playing && driving && car ? Math.min(1, Math.abs(car.speed) / CAR.maxSpeed) : null);
+      if (playing) sound.ambience(frame, settings.night);
       view.render();
 
       frames++;

@@ -1,5 +1,6 @@
 const messages = {
   ar: {
+    volume: 'مستوى الصوت', ambient: 'أصوات الطبيعة',
     car: 'السيارة', summonCar: 'استدعاء السيارة', sport: 'رياضية', jeep: 'جيب', pickup: 'بيك أب', carKeys: 'استدعاء / ركوب / نزول',
     width: 'العرض', height: 'الارتفاع', buildSize: 'حجم البناء', hudSize: 'تصغير أو إخفاء الأزرار',
     play: 'ابدأ اللعب', tagline: 'ابنِ عالمك قطعةً قطعة', sizeKeys: 'العرض / الارتفاع (0 للعودة)',
@@ -36,6 +37,7 @@ const messages = {
     noWebgl: 'تعذر تشغيل الرسوميات ثلاثية الأبعاد (WebGL) في هذا المتصفح.',
   },
   en: {
+    volume: 'Sound volume', ambient: 'Nature sounds',
     car: 'Car', summonCar: 'Bring the car', sport: 'Sport', jeep: 'Jeep', pickup: 'Pickup', carKeys: 'Bring / enter / leave car',
     width: 'Width', height: 'Height', buildSize: 'Build size', hudSize: 'Shrink or hide buttons',
     play: 'Play', tagline: 'Build your world, block by block', sizeKeys: 'Width / height (0 resets)',

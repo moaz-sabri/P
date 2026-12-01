@@ -16,6 +16,9 @@ export interface Settings {
   quality: 'auto' | 'high' | 'low';
   showStats: boolean;
   night: boolean;
+  /** Sound volume 0..1; 0 is silent. */
+  volume: number;
+  ambient: boolean;
   carStyle: CarStyle;
   carColor: number;
 }
@@ -32,6 +35,8 @@ const defaults = (): Settings => ({
   quality: 'auto',
   showStats: false,
   night: false,
+  volume: 0.7,
+  ambient: true,
   carStyle: 'sport',
   carColor: 0,
 });
